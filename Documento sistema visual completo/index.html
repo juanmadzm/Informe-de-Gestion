@@ -35,6 +35,7 @@
   var hoverable=window.matchMedia('(hover: hover)').matches;
   var open=false;
   var SIDE_W=262;
+  var pdf='./Informe-de-Gestion-y-Legado-2025-2026.pdf', nopdf=false;
 
   function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
@@ -61,7 +62,7 @@
 
   function paint(){
     css.textContent =
-      '@media print{#informe-side,#informe-bar,#informe-scrim{display:none !important}body{padding-left:0 !important}}'+
+      '@media print{#informe-side,#informe-bar,#informe-scrim,#informe-pdf{display:none !important}body{padding-left:0 !important}}'+
       (on ? '[data-informe-root] > *:not([data-pg="'+(cur+1)+'"]){display:none !important}' : '');
     if(lbl) lbl.textContent=(cur+1)+' / '+total;
     if(prev) prev.disabled = cur===0;
@@ -157,6 +158,24 @@
     head.innerHTML='<div style="width:28px;height:5px;background:#FCC302;margin-bottom:14px"></div>'+
       '<div style="font:700 15px/1.24 Archivo,Helvetica,sans-serif;letter-spacing:-0.01em">Informe de Gestión y Legado</div>'+
       '<div style="margin-top:7px;font:500 9px/1.5 \'IBM Plex Mono\',monospace;letter-spacing:.14em;text-transform:uppercase;color:#8A8478">Personería 2025–2026</div>';
+
+    var dl=document.createElement('a');
+    dl.id='informe-pdf';
+    dl.href=pdf;
+    dl.setAttribute('download','Informe de Gestión y Legado 2025-2026.pdf');
+    dl.innerHTML='<span style="font-size:13px;line-height:1">\u2193</span><span>Descargar PDF</span>';
+    dl.style.cssText="margin-top:16px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;height:40px;border-radius:999px;border:1px solid #FCC302;background:transparent;color:#FCC302;font:500 10px/1 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:background .15s,color .15s;-webkit-tap-highlight-color:transparent;touch-action:manipulation";
+    if(hoverable){
+      dl.onmouseenter=function(){ dl.style.background='#FCC302'; dl.style.color='#17181B'; };
+      dl.onmouseleave=function(){ dl.style.background='transparent'; dl.style.color='#FCC302'; };
+    }
+    dl.onclick=function(ev){
+      if(!nopdf) return;
+      ev.preventDefault();
+      if(!wide.matches) toggleSide(false);
+      setTimeout(function(){ window.print(); },320);
+    };
+    head.appendChild(dl);
 
     menulist=document.createElement('div');
     menulist.style.cssText="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 0 calc(80px + env(safe-area-inset-bottom))";
@@ -292,6 +311,11 @@
 
   function start(){
     document.head.appendChild(css);
+    try{
+      fetch(pdf,{method:'HEAD',cache:'no-store'})
+        .then(function(r){ var ct=r.headers.get('content-type')||''; nopdf = !r.ok || ct.indexOf('pdf')<0; })
+        .catch(function(){ nopdf=true; });
+    }catch(e){ nopdf=true; }
     total=tag();
     buildSections();
     sideUI(); barUI(); layout();
