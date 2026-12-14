@@ -1,8 +1,12 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes">
+<style>
+  html,body{touch-action:pan-x pan-y pinch-zoom}
+  body{top:0 !important;position:static !important}
+</style>
 <meta name="author" content="Juan Manuel Díaz Granados Mattos">
 <title>Informe de Gestión y Legado 2025-2026</title>
 <meta name="description" content="Informe de Gestión y Legado 2025-2026.">
@@ -23,6 +27,8 @@
   a:hover { color: #17181B; }
 </style>
 <script src="./doc-page.js"></script>
+<script src="./i18n-en.js"></script>
+<script src="./lang.js"></script>
 <script>
 (function(){
   if(window.__informeNav) return; window.__informeNav=1;
@@ -62,7 +68,7 @@
 
   function paint(){
     css.textContent =
-      '@media print{#informe-side,#informe-bar,#informe-scrim,#informe-pdf{display:none !important}body{padding-left:0 !important}}'+
+      '@media print{#informe-side,#informe-bar,#informe-scrim,#informe-pdf,#informe-lang{display:none !important}body{padding-left:0 !important}}'+
       (on ? '[data-informe-root] > *:not([data-pg="'+(cur+1)+'"]){display:none !important}' : '');
     if(lbl) lbl.textContent=(cur+1)+' / '+total;
     if(prev) prev.disabled = cur===0;
@@ -287,13 +293,16 @@
     [prev,next].forEach(function(e){ e.style.width=e.style.height = c ? '34px' : '38px'; });
   }
 
+  var lastW=0;
+  function layoutW(){ return document.documentElement.clientWidth || window.innerWidth; }
   function fitZoom(){
     var dp=document.querySelector('doc-page'); if(!dp) return;
+    lastW=layoutW();
     dp.style.zoom='';
     if(!on) return;
     var w=dp.getBoundingClientRect().width; if(!w) return;
-    var avail=window.innerWidth - (wide.matches?SIDE_W:0) - 20;
-    if(window.innerWidth<1024){
+    var avail=lastW - (wide.matches?SIDE_W:0) - 20;
+    if(lastW<1024){
       var z=Math.min(0.8, avail/w);
       if(z<1) dp.style.zoom=z.toFixed(4);
     }
@@ -302,7 +311,6 @@
 
   function layout(){
     document.body.style.paddingLeft = wide.matches ? SIDE_W+'px' : '0';
-    document.documentElement.style.overflowX='hidden';
     document.body.style.overflowX='hidden';
     toggleSide(wide.matches);
     sizeBar();
@@ -338,7 +346,11 @@
 
     (wide.addEventListener?wide.addEventListener('change',layout):wide.addListener(layout));
     (compact.addEventListener?compact.addEventListener('change',sizeBar):compact.addListener(sizeBar));
-    window.addEventListener('resize',function(){ sizeBar(); fitZoom(); });
+    window.addEventListener('resize',function(){
+      if(window.visualViewport && window.visualViewport.scale>1.01) return;
+      if(Math.abs(layoutW()-lastW)<2) return;
+      sizeBar(); fitZoom();
+    });
     window.addEventListener('orientationchange',function(){ setTimeout(layout,250); });
     window.addEventListener('beforeprint',function(){ on=false; tag(); paint(); fitZoom(); });
     window.addEventListener('afterprint',function(){ on=true; tag(); paint(); setTimeout(function(){ fitZoom(); toTop(); },60); });
